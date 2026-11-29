@@ -3,11 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Pole Planner — Automasi Titik Tiang</title>
-    <link rel="icon" type="images/x-icon" href="images/fav.ico" />
+    <title>Auto Pole</title>
+    <link rel="icon" type="image/svg+xml" href="images/fav.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link
-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap"
       rel="stylesheet"
     />
     <link
@@ -18,16 +18,17 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
     <style>
       :root {
-        --bg: #14181a;
-        --panel: #1c2124;
-        --panel-2: #23292c;
-        --border: #2e363a;
-        --text: #ecead4;
-        --muted: #8b969a;
-        --baru: #ff8a3d;
-        --line: #4a8fe0;
-        --danger: #e0554a;
-        --radius: 10px;
+        --bg: #0f1113;
+        --panel: #14171a;
+        --panel-2: #1a1e22;
+        --border: #262b30;
+        --border-strong: #363d44;
+        --text: #d8dce0;
+        --muted: #7b858d;
+        --accent: #8fb4d9;
+        --accent-ink: #0c1218;
+        --danger: #c96a63;
+        --radius: 4px;
       }
       * {
         box-sizing: border-box;
@@ -41,118 +42,127 @@
         background: var(--bg);
         color: var(--text);
         font-family: "IBM Plex Sans", sans-serif;
+        font-size: 13px;
+        -webkit-font-smoothing: antialiased;
       }
       .mono {
         font-family: "IBM Plex Mono", monospace;
       }
+      :focus-visible {
+        outline: 1px solid var(--accent);
+        outline-offset: 2px;
+      }
 
       header {
-        padding: 18px 24px;
+        height: 48px;
+        padding: 0 20px;
         border-bottom: 1px solid var(--border);
         display: flex;
-        align-items: baseline;
-        gap: 12px;
-        background: linear-gradient(180deg, #171b1d, #14181a);
-      }
-      header .tick {
-        width: 10px;
-        height: 10px;
-        background: var(--baru);
-        border-radius: 2px;
-        transform: rotate(45deg);
-        flex-shrink: 0;
+        align-items: center;
+        gap: 14px;
+        background: var(--panel);
       }
       header h1 {
-        font-size: 16px;
-        letter-spacing: 0.12em;
+        font-size: 14px;
         margin: 0;
-        font-weight: 700;
-        text-transform: uppercase;
+        font-weight: 600;
+        letter-spacing: 0.02em;
       }
       header .sub {
         color: var(--muted);
-        font-size: 12.5px;
+        font-size: 12px;
         font-family: "IBM Plex Mono", monospace;
+        padding-left: 14px;
+        border-left: 1px solid var(--border);
       }
 
       .layout {
         display: grid;
-        grid-template-columns: 340px 1fr;
-        min-height: calc(100vh - 62px);
+        grid-template-columns: 320px 1fr;
+        height: calc(100vh - 48px);
+        min-height: 0;
       }
       @media (max-width: 880px) {
         .layout {
           grid-template-columns: 1fr;
+          height: auto;
         }
       }
 
       .sidebar {
         border-right: 1px solid var(--border);
-        padding: 20px;
+        background: var(--panel);
+        overflow-y: auto;
         display: flex;
         flex-direction: column;
-        gap: 22px;
-        overflow-y: auto;
       }
       .step {
         display: flex;
         flex-direction: column;
         gap: 10px;
+        padding: 16px 20px;
+        border-bottom: 1px solid var(--border);
       }
       .step-label {
         display: flex;
         align-items: center;
         gap: 8px;
-        font-size: 11px;
-        letter-spacing: 0.1em;
-        text-transform: uppercase;
-        color: var(--muted);
+        font-size: 12.5px;
         font-weight: 600;
+        color: var(--text);
       }
       .step-label .num {
-        width: 18px;
-        height: 18px;
-        border-radius: 4px;
-        background: var(--panel-2);
-        border: 1px solid var(--border);
+        min-width: 20px;
+        height: 20px;
+        border-radius: var(--radius);
+        border: 1px solid var(--border-strong);
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 10px;
-        color: var(--text);
+        font-size: 10.5px;
+        color: var(--muted);
         font-family: "IBM Plex Mono", monospace;
+      }
+      .actions {
+        padding: 16px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
       }
 
       .dropzone {
-        border: 1.5px dashed var(--border);
+        border: 1px dashed var(--border-strong);
         border-radius: var(--radius);
-        padding: 18px 14px;
+        padding: 16px 12px;
         text-align: center;
         cursor: pointer;
         transition:
           border-color 0.15s,
           background 0.15s;
-        background: var(--panel);
+        background: var(--bg);
       }
       .dropzone:hover,
       .dropzone.drag {
-        border-color: var(--baru);
+        border-color: var(--accent);
         background: var(--panel-2);
       }
-      .dropzone .fname {
-        font-size: 12px;
+      .dropzone .icon {
+        font-size: 16px;
         color: var(--muted);
+      }
+      .dropzone .main {
+        font-size: 12.5px;
+        margin-top: 4px;
+      }
+      .dropzone .hint {
+        margin-top: 4px;
+      }
+      .dropzone .fname {
+        font-size: 11.5px;
+        color: var(--accent);
         margin-top: 6px;
         font-family: "IBM Plex Mono", monospace;
         word-break: break-all;
-      }
-      .dropzone .icon {
-        font-size: 20px;
-        opacity: 0.7;
-      }
-      .dropzone .main {
-        font-size: 13px;
-        margin-top: 6px;
       }
       input[type="file"] {
         display: none;
@@ -162,134 +172,178 @@
       input[type="text"],
       input[type="number"] {
         width: 100%;
-        background: var(--panel);
+        background: var(--bg);
         border: 1px solid var(--border);
         color: var(--text);
-        padding: 9px 10px;
-        border-radius: 8px;
-        font-size: 13px;
+        padding: 7px 9px;
+        border-radius: var(--radius);
+        font-size: 12.5px;
+        font-family: "IBM Plex Mono", monospace;
+      }
+      input::placeholder {
+        color: #4d565d;
         font-family: "IBM Plex Sans", sans-serif;
       }
       select:focus,
       input:focus {
-        outline: 2px solid var(--baru);
-        outline-offset: 1px;
+        outline: none;
+        border-color: var(--accent);
       }
       label.field {
         display: flex;
         flex-direction: column;
-        gap: 6px;
-        font-size: 12.5px;
+        gap: 5px;
+        font-size: 12px;
         color: var(--muted);
       }
-
       .row2 {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 10px;
+        gap: 8px;
       }
 
+      button {
+        font-family: inherit;
+      }
       button.primary {
         width: 100%;
-        padding: 11px;
-        border-radius: 8px;
-        border: none;
-        background: var(--baru);
-        color: #1a1200;
-        font-weight: 700;
-        font-size: 13.5px;
+        padding: 9px;
+        border-radius: var(--radius);
+        border: 1px solid var(--accent);
+        background: var(--accent);
+        color: var(--accent-ink);
+        font-weight: 600;
+        font-size: 12.5px;
         cursor: pointer;
-        letter-spacing: 0.02em;
+        transition: filter 0.15s;
+      }
+      button.primary:hover:not(:disabled) {
+        filter: brightness(1.1);
       }
       button.primary:disabled {
-        background: var(--panel-2);
-        color: var(--muted);
+        background: transparent;
+        border-color: var(--border);
+        color: #4d565d;
         cursor: not-allowed;
       }
       button.secondary {
         width: 100%;
-        padding: 10px;
-        border-radius: 8px;
-        border: 1px solid var(--border);
+        padding: 8px;
+        border-radius: var(--radius);
+        border: 1px solid var(--border-strong);
         background: transparent;
         color: var(--text);
-        font-size: 13px;
+        font-size: 12.5px;
         cursor: pointer;
       }
-      button.secondary:hover {
+      button.secondary:hover:not(:disabled) {
         border-color: var(--muted);
+        background: var(--panel-2);
+      }
+      button.secondary:disabled {
+        color: #4d565d;
+        border-color: var(--border);
+        cursor: not-allowed;
       }
 
       .stats {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 8px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--bg);
       }
       .stat {
-        background: var(--panel);
-        border: 1px solid var(--border);
-        border-radius: 8px;
-        padding: 10px 12px;
+        padding: 9px 11px;
+        border-right: 1px solid var(--border);
+        border-bottom: 1px solid var(--border);
+      }
+      .stat:nth-child(2n) {
+        border-right: none;
+      }
+      .stat:nth-last-child(-n + 2) {
+        border-bottom: none;
       }
       .stat .v {
-        font-size: 18px;
-        font-weight: 700;
+        font-size: 15px;
+        font-weight: 500;
         font-family: "IBM Plex Mono", monospace;
       }
       .stat .l {
-        font-size: 10.5px;
+        font-size: 11px;
         color: var(--muted);
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
         margin-top: 2px;
       }
 
-      /* main / map area */
       .main {
         display: flex;
         flex-direction: column;
         min-height: 0;
+        min-width: 0;
       }
       #map {
         flex: 1;
         min-height: 340px;
-        background: #0e1112;
+        background: #0b0d0f;
+      }
+      .leaflet-container a {
+        color: var(--accent);
+      }
+      .leaflet-control-attribution {
+        background: rgba(15, 17, 19, 0.8) !important;
+        color: var(--muted) !important;
+      }
+      .leaflet-bar a {
+        background: var(--panel);
+        color: var(--text);
+        border-bottom-color: var(--border);
+      }
+      .leaflet-bar a:hover {
+        background: var(--panel-2);
       }
       .leaflet-popup-content-wrapper {
         background: var(--panel);
         color: var(--text);
-        border-radius: 8px;
+        border-radius: var(--radius);
+        border: 1px solid var(--border-strong);
+        box-shadow: none;
       }
       .leaflet-popup-tip {
         background: var(--panel);
       }
+      .leaflet-container a.leaflet-popup-close-button {
+        color: var(--muted);
+      }
       .popup-name {
-        font-weight: 700;
+        font-weight: 600;
         margin-bottom: 4px;
       }
       .popup-btn {
-        margin-top: 6px;
-        background: var(--danger);
-        color: #fff;
-        border: none;
-        padding: 4px 8px;
-        border-radius: 6px;
+        margin-top: 8px;
+        background: transparent;
+        color: var(--danger);
+        border: 1px solid var(--danger);
+        padding: 3px 8px;
+        border-radius: var(--radius);
         font-size: 11px;
         cursor: pointer;
+      }
+      .popup-btn:hover {
+        background: var(--danger);
+        color: #fff;
       }
 
       .tablewrap {
         border-top: 1px solid var(--border);
-        max-height: 260px;
-        overflow-y: auto;
-        overflow-x: auto;
+        height: 240px;
+        overflow: auto;
         background: var(--panel);
       }
       table {
         width: 100%;
         min-width: 520px;
         border-collapse: collapse;
-        font-size: 12.5px;
+        font-size: 12px;
         table-layout: fixed;
       }
       thead th {
@@ -297,13 +351,11 @@
         top: 0;
         background: var(--panel-2);
         text-align: left;
-        padding: 8px 10px;
+        padding: 7px 12px;
         color: var(--muted);
-        font-weight: 600;
-        font-size: 11px;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
-        border-bottom: 1px solid var(--border);
+        font-weight: 500;
+        font-size: 11.5px;
+        border-bottom: 1px solid var(--border-strong);
         white-space: nowrap;
       }
       th:nth-child(1),
@@ -311,13 +363,9 @@
         width: 34%;
       }
       th:nth-child(2),
-      td:nth-child(2) {
-        width: 20%;
-      }
+      td:nth-child(2),
       th:nth-child(3),
-      td:nth-child(3) {
-        width: 20%;
-      }
+      td:nth-child(3),
       th:nth-child(4),
       td:nth-child(4) {
         width: 20%;
@@ -325,11 +373,13 @@
       th:nth-child(5),
       td:nth-child(5) {
         width: 6%;
+        text-align: right;
       }
       tbody td {
-        padding: 7px 10px;
+        padding: 6px 12px;
         border-bottom: 1px solid var(--border);
         font-family: "IBM Plex Mono", monospace;
+        font-variant-numeric: tabular-nums;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -340,9 +390,13 @@
       .del {
         background: none;
         border: none;
-        color: var(--danger);
+        color: var(--muted);
         cursor: pointer;
-        font-size: 14px;
+        font-size: 12px;
+        padding: 2px 4px;
+      }
+      .del:hover {
+        color: var(--danger);
       }
       .empty-state {
         display: flex;
@@ -350,17 +404,18 @@
         justify-content: center;
         height: 100%;
         color: var(--muted);
-        font-size: 13px;
+        font-size: 12.5px;
         text-align: center;
         padding: 30px;
       }
       .badge {
         display: inline-block;
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        margin-right: 7px;
+        width: 6px;
+        height: 6px;
+        border-radius: 1px;
+        margin-right: 8px;
         vertical-align: middle;
+        background: var(--accent);
       }
       .hint {
         font-size: 11.5px;
@@ -368,25 +423,29 @@
         line-height: 1.5;
       }
       .export-bar {
-        padding: 14px 20px;
+        padding: 10px 16px;
         border-top: 1px solid var(--border);
         display: flex;
-        gap: 10px;
+        gap: 8px;
         align-items: center;
         background: var(--panel);
       }
       .export-bar .count {
-        font-size: 12.5px;
+        font-size: 12px;
         color: var(--muted);
         margin-right: auto;
+        font-family: "IBM Plex Mono", monospace;
+      }
+      .export-bar button {
+        width: auto;
+        padding: 7px 14px;
       }
     </style>
   </head>
   <body>
     <header>
-      <div class="tick"></div>
-      <h1>Pole Planner</h1>
-      <span class="sub">// automasi titik tiang sepanjang jalur kabel</span>
+      <h1>Auto Pole</h1>
+      <span class="sub">Otomasi titik tiang sepanjang jalur kabel</span>
     </header>
 
     <div class="layout">
@@ -399,8 +458,7 @@
             <div class="icon">⤒</div>
             <div class="main">Klik atau seret file di sini</div>
             <div class="hint">
-              Export dari Google Earth: Klik kanan jalur → Simpan Tempat sebagai
-              → .kml
+              Google Earth: klik kanan jalur → Simpan Tempat sebagai → .kml
             </div>
             <div class="fname" id="fname"></div>
           </div>
@@ -426,18 +484,18 @@
               />
             </label>
             <label class="field"
-              >Nomor mulai (opsional)
+              >Nomor mulai
               <input
                 type="number"
                 id="startNum"
-                placeholder="kosongkan jika tidak perlu"
+                placeholder="opsional"
                 min="0"
                 step="1"
               />
             </label>
           </div>
           <label class="field"
-            >Jarak antar tiang (meter) — rentang
+            >Jarak antar tiang (m), rentang
             <div class="row2">
               <input
                 type="number"
@@ -460,16 +518,27 @@
             </div>
           </label>
           <div class="hint">
-            Jarak tiap segmen akan bervariasi natural di dalam rentang ini,
-            menyesuaikan agar pas dari ujung ke ujung jalur.
+            Jarak tiap segmen bervariasi di dalam rentang ini dan menyesuaikan
+            agar pas dari ujung ke ujung jalur.
           </div>
         </div>
 
-        <button class="primary" id="genBtn" onclick="generate()" disabled>
-          Generate Titik Tiang
-        </button>
+        <div class="actions">
+          <button class="primary" id="genBtn" onclick="generate()" disabled>
+            Generate titik tiang
+          </button>
+          <button class="secondary" onclick="resetAll()">Reset semua</button>
+        </div>
 
-        <div class="step" id="statsBlock" style="display: none">
+        <div
+          class="step"
+          id="statsBlock"
+          style="
+            display: none;
+            border-top: 1px solid var(--border);
+            border-bottom: none;
+          "
+        >
           <div class="step-label"><span class="num">✓</span>Ringkasan</div>
           <div class="stats">
             <div class="stat">
@@ -490,37 +559,23 @@
             </div>
           </div>
         </div>
-
-        <button class="secondary" onclick="resetAll()">Reset semua</button>
       </div>
 
       <div class="main">
         <div id="map"></div>
         <div class="tablewrap" id="tablewrap">
           <div class="empty-state">
-            Upload jalur KML lalu klik "Generate Titik Tiang" untuk mulai.
+            Upload jalur KML lalu klik "Generate titik tiang" untuk mulai.
           </div>
         </div>
         <div class="export-bar">
           <span class="count" id="exportCount"
             >Belum ada titik untuk di-export.</span
           >
-          <button
-            class="secondary"
-            style="width: auto; padding: 9px 16px"
-            onclick="generate()"
-            id="regenBtn"
-            disabled
-          >
+          <button class="secondary" onclick="generate()" id="regenBtn" disabled>
             Regenerate
           </button>
-          <button
-            class="primary"
-            style="width: auto; padding: 9px 18px"
-            onclick="exportKML()"
-            id="exportBtn"
-            disabled
-          >
+          <button class="primary" onclick="exportKML()" id="exportBtn" disabled>
             Export KML ⤓
           </button>
         </div>
@@ -746,9 +801,9 @@
         if (!activePath) return;
         const latlngs = activePath.points.map((p) => [p.lat, p.lng]);
         L.polyline(latlngs, {
-          color: "#4a8fe0",
-          weight: 3,
-          opacity: 0.85,
+          color: "#f2f4f6",
+          weight: 2,
+          opacity: 0.9,
         }).addTo(pathLayer);
         map.fitBounds(latlngs, { padding: [30, 30] });
       }
@@ -807,20 +862,20 @@
       function renderMarkers() {
         markerLayer.clearLayers();
         const color = getComputedStyle(document.documentElement)
-          .getPropertyValue("--baru")
+          .getPropertyValue("--accent")
           .trim();
         generated.forEach((p) => {
           const m = L.circleMarker([p.lat, p.lng], {
-            radius: 7,
-            color: "#101314",
+            radius: 6,
+            color: "#0f1113",
             weight: 1.5,
             fillColor: color,
             fillOpacity: 1,
           }).addTo(markerLayer);
           m.bindPopup(
             `<div class="popup-name">${escapeHTML(p.name)}</div>
-       <div class="mono" style="font-size:11px; color:#8b969a;">${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}</div>
-       <div class="mono" style="font-size:11px; color:#8b969a;">jarak: ${Math.round(p.dist)} m</div>
+       <div class="mono" style="font-size:11px; color:#7b858d;">${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}</div>
+       <div class="mono" style="font-size:11px; color:#7b858d;">jarak: ${Math.round(p.dist)} m</div>
        <button class="popup-btn" onclick="removePoint(${p.id})">Hapus titik ini</button>`,
           );
         });
@@ -836,7 +891,7 @@
           .map(
             (p) => `
     <tr>
-      <td><span class="badge" style="background:var(--baru)"></span>${escapeHTML(p.name)}</td>
+      <td><span class="badge"></span>${escapeHTML(p.name)}</td>
       <td>${p.lat.toFixed(6)}</td>
       <td>${p.lng.toFixed(6)}</td>
       <td>${Math.round(p.dist)} m</td>
@@ -941,7 +996,7 @@ ${placemarks}
         pathLayer.clearLayers();
         markerLayer.clearLayers();
         document.getElementById("tablewrap").innerHTML =
-          '<div class="empty-state">Upload jalur KML lalu klik "Generate Titik Tiang" untuk mulai.</div>';
+          '<div class="empty-state">Upload jalur KML lalu klik "Generate titik tiang" untuk mulai.</div>';
       }
     </script>
   </body>
