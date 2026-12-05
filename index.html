@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Auto Pole</title>
-    <link rel="icon" type="image/svg+xml" href="images/fav.svg" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%2310233f%22/%3E%3Cpath%20d%3D%22M17%2017V52M47%2017V52M10%2017H24M40%2017H54%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%225.5%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M17%2021Q32%2045%2047%2021%22%20fill%3D%22none%22%20stroke%3D%22%23ff1744%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22/%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2221%22%20r%3D%224.5%22%20fill%3D%22%23ffc400%22/%3E%3Ccircle%20cx%3D%2247%22%20cy%3D%2221%22%20r%3D%224.5%22%20fill%3D%22%23ffc400%22/%3E%3C/svg%3E" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap"
@@ -449,6 +449,7 @@
   </head>
   <body>
     <header>
+      <img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%2310233f%22/%3E%3Cpath%20d%3D%22M17%2017V52M47%2017V52M10%2017H24M40%2017H54%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%225.5%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M17%2021Q32%2045%2047%2021%22%20fill%3D%22none%22%20stroke%3D%22%23ff1744%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22/%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2221%22%20r%3D%224.5%22%20fill%3D%22%23ffc400%22/%3E%3Ccircle%20cx%3D%2247%22%20cy%3D%2221%22%20r%3D%224.5%22%20fill%3D%22%23ffc400%22/%3E%3C/svg%3E" alt="" width="28" height="28" />
       <h1>Auto Pole</h1>
       <span class="sub">Otomasi titik tiang sepanjang jalur kabel</span>
     </header>
@@ -528,14 +529,7 @@
           </div>
           <label class="field"
             >Wajib tiang jika belokan minimal (derajat)
-            <input
-              type="number"
-              id="bendAngle"
-              value="15"
-              min="1"
-              max="180"
-              step="1"
-            />
+            <input type="number" id="bendAngle" value="15" min="1" max="180" step="1" />
           </label>
         </div>
 
@@ -778,7 +772,9 @@
 
       function bearing(a, b) {
         const k = Math.cos((((a.lat + b.lat) / 2) * Math.PI) / 180);
-        return (Math.atan2((b.lng - a.lng) * k, b.lat - a.lat) * 180) / Math.PI;
+        return (
+          (Math.atan2((b.lng - a.lng) * k, b.lat - a.lat) * 180) / Math.PI
+        );
       }
 
       function chooseSpacingsForTotal(total, min, max) {
@@ -864,11 +860,9 @@
         if (!activePath) return;
         const latlngs = activePath.points.map((p) => [p.lat, p.lng]);
         // garis gelap di bawah sebagai pinggiran, merah terang di atasnya
-        L.polyline(latlngs, {
-          color: "#111111",
-          weight: 7,
-          opacity: 0.8,
-        }).addTo(pathLayer);
+        L.polyline(latlngs, { color: "#111111", weight: 7, opacity: 0.8 }).addTo(
+          pathLayer,
+        );
         L.polyline(latlngs, { color: "#ff1744", weight: 4, opacity: 1 }).addTo(
           pathLayer,
         );
@@ -932,9 +926,7 @@
             : prefix;
         });
 
-        const spans = generated
-          .slice(1)
-          .map((p, i) => p.dist - generated[i].dist);
+        const spans = generated.slice(1).map((p, i) => p.dist - generated[i].dist);
         const over = spans.filter((d) => d > max + 0.01).length;
         const under = spans.filter((d) => d < min - 0.01).length;
         const warnings = [];
