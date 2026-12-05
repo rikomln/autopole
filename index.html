@@ -436,6 +436,11 @@
         margin-right: auto;
         font-family: "IBM Plex Mono", monospace;
       }
+      .warn {
+        color: #ffb74d;
+        font-size: 11.5px;
+        line-height: 1.5;
+      }
       .export-bar button {
         width: auto;
         padding: 7px 14px;
@@ -519,8 +524,19 @@
           </label>
           <div class="hint">
             Jarak tiap segmen bervariasi di dalam rentang ini dan menyesuaikan
-            agar pas dari ujung ke ujung jalur.
+            agar pas di tiap ruas antar belokan.
           </div>
+          <label class="field"
+            >Wajib tiang jika belokan minimal (derajat)
+            <input
+              type="number"
+              id="bendAngle"
+              value="15"
+              min="1"
+              max="180"
+              step="1"
+            />
+          </label>
         </div>
 
         <div class="actions">
@@ -555,9 +571,10 @@
             </div>
             <div class="stat">
               <div class="v" id="statRange">–</div>
-              <div class="l">Rentang dipakai</div>
+              <div class="l">Rentang diminta</div>
             </div>
           </div>
+          <div class="warn" id="warnBox"></div>
         </div>
       </div>
 
@@ -587,6 +604,8 @@
       let activePath = null; // {name, points:[{lat,lng}]}
       let generated = []; // {id, lat, lng, dist, name}
       let map, pathLayer, markerLayer;
+      let settings = null; // parameter saat generate terakhir
+      let hasDeleted = false;
 
       function initMap() {
         map = L.map("map", { zoomControl: true }).setView([-6.9, 107.6], 12);
@@ -617,9 +636,11 @@
       });
       fileInput.addEventListener("change", (e) => {
         if (e.target.files.length) handleFile(e.target.files[0]);
+        e.target.value = ""; // supaya file yang sama bisa dipilih lagi
       });
 
       async function handleFile(file) {
+        resetAll();
         document.getElementById("fname").textContent = file.name;
         try {
           let kmlText;
@@ -656,7 +677,21 @@
         }
       }
 
+      function clearResult() {
+        generated = [];
+        markerLayer.clearLayers();
+        document.getElementById("statsBlock").style.display = "none";
+        document.getElementById("exportBtn").disabled = true;
+        document.getElementById("regenBtn").disabled = true;
+        document.getElementById("exportCount").textContent =
+          "Belum ada titik untuk di-export.";
+        document.getElementById("tablewrap").innerHTML =
+          '<div class="empty-state">Klik "Generate titik tiang" untuk mulai.</div>';
+      }
+
       function selectPath(idx) {
+        clearResult();
+        hasDeleted = false;
         activePath = rawPaths[idx];
         document.getElementById("genBtn").disabled = false;
         drawPath();
@@ -674,7 +709,7 @@
           const name = nameEl
             ? nameEl.textContent.trim()
             : `Jalur ${paths.length + 1}`;
-          let coordsAll = [];
+          const parts = []; // potongan yang nyambung digabung, yang putus dipisah
           for (let j = 0; j < lineStrings.length; j++) {
             const coordEl =
               lineStrings[j].getElementsByTagName("coordinates")[0];
@@ -688,9 +723,21 @@
                 return { lat: parseFloat(parts[1]), lng: parseFloat(parts[0]) };
               })
               .filter((p) => !isNaN(p.lat) && !isNaN(p.lng));
-            coordsAll = coordsAll.concat(pts);
+            if (!pts.length) continue;
+            const last = parts[parts.length - 1];
+            if (last && haversine(last[last.length - 1], pts[0]) <= 1) {
+              parts[parts.length - 1] = last.concat(pts.slice(1));
+            } else {
+              parts.push(pts);
+            }
           }
-          if (coordsAll.length > 1) paths.push({ name, points: coordsAll });
+          const usable = parts.filter((p) => p.length > 1);
+          usable.forEach((points, k) =>
+            paths.push({
+              name: usable.length > 1 ? `${name} (bagian ${k + 1})` : name,
+              points,
+            }),
+          );
         }
         return paths;
       }
@@ -729,70 +776,86 @@
         };
       }
 
-      function chooseSpacingsForTotal(total, min, max) {
-        const avg = (min + max) / 2;
-        let n = Math.max(1, Math.round(total / avg));
-        while (n * max < total) n++;
-        while (n > 1 && n * min > total) n--;
-
-        for (let attempt = 0; attempt < 300; attempt++) {
-          const vals = [];
-          let remaining = total;
-          let ok = true;
-          for (let i = 0; i < n - 1; i++) {
-            const segsLeft = n - 1 - i;
-            const lowBound = Math.max(min, remaining - segsLeft * max);
-            const highBound = Math.min(max, remaining - segsLeft * min);
-            if (lowBound > highBound + 1e-9) {
-              ok = false;
-              break;
-            }
-            const v =
-              lowBound + Math.random() * Math.max(0, highBound - lowBound);
-            vals.push(v);
-            remaining -= v;
-          }
-          if (!ok) continue;
-          if (remaining < min - 1e-6 || remaining > max + 1e-6) continue;
-          vals.push(remaining);
-          return vals;
-        }
-        // fallback: rata sama besar kalau kombinasi acak gagal ditemukan
-        return new Array(n).fill(total / n);
+      function bearing(a, b) {
+        const k = Math.cos((((a.lat + b.lat) / 2) * Math.PI) / 180);
+        return (Math.atan2((b.lng - a.lng) * k, b.lat - a.lat) * 180) / Math.PI;
       }
 
-      function generatePointsAlong(vertices, minSpacing, maxSpacing) {
-        const segLens = [];
-        let total = 0;
-        for (let i = 0; i < vertices.length - 1; i++) {
-          const d = haversine(vertices[i], vertices[i + 1]);
-          segLens.push(d);
-          total += d;
+      function chooseSpacingsForTotal(total, min, max) {
+        let n = Math.max(1, Math.round(total / ((min + max) / 2)));
+        n = Math.max(n, Math.ceil(total / max - 1e-9)); // jangan lewat maks
+        n = Math.min(n, Math.max(1, Math.floor(total / min + 1e-9)));
+        // ruas tidak bisa dibagi pas: utamakan tidak melebihi maks
+        if (n * max < total - 1e-6 || n * min > total + 1e-6) {
+          n = Math.max(1, Math.ceil(total / max - 1e-9));
+          return new Array(n).fill(total / n);
         }
-        const spacings = chooseSpacingsForTotal(total, minSpacing, maxSpacing);
-        const pts = [{ ...vertices[0], dist: 0 }];
-        let segIdx = 0,
-          segStart = 0,
-          cum = 0;
-        for (let i = 0; i < spacings.length; i++) {
-          cum += spacings[i];
-          while (
-            segIdx < segLens.length - 1 &&
-            segStart + segLens[segIdx] < cum
-          ) {
-            segStart += segLens[segIdx];
-            segIdx++;
+        const vals = [];
+        let remaining = total;
+        for (let i = 0; i < n - 1; i++) {
+          const segsLeft = n - 1 - i;
+          const low = Math.max(min, remaining - segsLeft * max);
+          const high = Math.min(max, remaining - segsLeft * min);
+          const v = low + Math.random() * Math.max(0, high - low);
+          vals.push(v);
+          remaining -= v;
+        }
+        vals.push(remaining);
+        return vals;
+      }
+
+      function generatePointsAlong(raw, minSpacing, maxSpacing, bendAngle) {
+        // buang vertex dobel supaya sudut belokan terbaca benar
+        const vertices = raw.filter(
+          (p, i) => i === 0 || haversine(raw[i - 1], p) > 0.05,
+        );
+        const cum = [0];
+        for (let i = 1; i < vertices.length; i++) {
+          cum.push(cum[i - 1] + haversine(vertices[i - 1], vertices[i]));
+        }
+        const total = cum[cum.length - 1];
+
+        // titik wajib: awal, tiap belokan tajam, akhir
+        const anchors = [0];
+        for (let i = 1; i < vertices.length - 1; i++) {
+          let turn = Math.abs(
+            bearing(vertices[i], vertices[i + 1]) -
+              bearing(vertices[i - 1], vertices[i]),
+          );
+          if (turn > 180) turn = 360 - turn;
+          if (turn >= bendAngle) anchors.push(i);
+        }
+        anchors.push(vertices.length - 1);
+
+        function pointAt(dist) {
+          let i = 0;
+          while (i < vertices.length - 2 && cum[i + 1] < dist) i++;
+          const len = cum[i + 1] - cum[i] || 1e-9;
+          const f = Math.max(0, Math.min(1, (dist - cum[i]) / len));
+          return interp(vertices[i], vertices[i + 1], f);
+        }
+
+        const pts = [{ ...vertices[0], dist: 0, bend: false }];
+        for (let a = 1; a < anchors.length; a++) {
+          const from = cum[anchors[a - 1]];
+          const to = cum[anchors[a]];
+          const spacings = chooseSpacingsForTotal(
+            to - from,
+            minSpacing,
+            maxSpacing,
+          );
+          let d = from;
+          for (let i = 0; i < spacings.length - 1; i++) {
+            d += spacings[i];
+            pts.push({ ...pointAt(d), dist: d, bend: false });
           }
-          const segLen = segLens[segIdx] || 1e-9;
-          let f = (cum - segStart) / segLen;
-          f = Math.max(0, Math.min(1, f));
           pts.push({
-            ...interp(vertices[segIdx], vertices[segIdx + 1], f),
-            dist: cum,
+            ...vertices[anchors[a]],
+            dist: to,
+            bend: a < anchors.length - 1,
           });
         }
-        const actualSpacing = total / spacings.length;
-        return { pts, total, actualSpacing, n: spacings.length };
+        return { pts, total };
       }
 
       // ---------- UI ACTIONS ----------
@@ -800,44 +863,84 @@
         pathLayer.clearLayers();
         if (!activePath) return;
         const latlngs = activePath.points.map((p) => [p.lat, p.lng]);
+        // garis gelap di bawah sebagai pinggiran, merah terang di atasnya
         L.polyline(latlngs, {
-          color: "#f2f4f6",
-          weight: 2,
-          opacity: 0.9,
+          color: "#111111",
+          weight: 7,
+          opacity: 0.8,
         }).addTo(pathLayer);
+        L.polyline(latlngs, { color: "#ff1744", weight: 4, opacity: 1 }).addTo(
+          pathLayer,
+        );
         map.fitBounds(latlngs, { padding: [30, 30] });
       }
 
       function generate() {
         if (!activePath) return;
-        let spacingMin =
-          parseFloat(document.getElementById("spacingMin").value) || 35;
-        let spacingMax =
-          parseFloat(document.getElementById("spacingMax").value) || 40;
+        const num = (id) => Number(document.getElementById(id).value || NaN);
+        let spacingMin = num("spacingMin");
+        let spacingMax = num("spacingMax");
+        const bendAngle = num("bendAngle");
+        if (!(spacingMin >= 1 && spacingMax >= 1)) {
+          alert("Jarak min dan maks harus diisi, minimal 1 m.");
+          return;
+        }
+        if (!(bendAngle >= 1 && bendAngle <= 180)) {
+          alert("Sudut belokan harus antara 1 dan 180 derajat.");
+          return;
+        }
         if (spacingMin > spacingMax) {
           [spacingMin, spacingMax] = [spacingMax, spacingMin];
         }
+        if (
+          hasDeleted &&
+          !confirm("Titik yang sudah dihapus akan muncul lagi. Lanjut?")
+        )
+          return;
+        hasDeleted = false;
+
         const prefix =
           document.getElementById("prefix").value.trim() || "TIANG";
-        const startNumRaw = document.getElementById("startNum").value;
-        const hasNumber = startNumRaw.trim() !== "";
-        const startNum = hasNumber ? parseInt(startNumRaw) : 0;
-
-        const { pts, total, actualSpacing, n } = generatePointsAlong(
+        const startNumRaw = document.getElementById("startNum").value.trim();
+        const { pts, total } = generatePointsAlong(
           activePath.points,
           spacingMin,
           spacingMax,
+          bendAngle,
         );
-        const pad = String(pts.length).length;
-        generated = pts.map((p, idx) => ({
-          id: idx,
-          lat: p.lat,
-          lng: p.lng,
-          dist: p.dist,
-          name: hasNumber
-            ? `${prefix} ${String(startNum + idx).padStart(pad, "0")}`
-            : prefix,
-        }));
+        settings = {
+          prefix,
+          startNum: startNumRaw === "" ? null : parseInt(startNumRaw, 10),
+          min: spacingMin,
+          max: spacingMax,
+          total,
+        };
+        generated = pts.map((p, idx) => ({ id: idx, ...p }));
+        refresh();
+      }
+
+      // nomor, ringkasan, peta dan tabel selalu dihitung ulang dari titik yang ada
+      function refresh() {
+        const { prefix, startNum, min, max, total } = settings;
+        const hasNumber = startNum !== null;
+        const pad = hasNumber
+          ? String(startNum + generated.length - 1).length
+          : 0;
+        generated.forEach((p, i) => {
+          p.name = hasNumber
+            ? `${prefix} ${String(startNum + i).padStart(pad, "0")}`
+            : prefix;
+        });
+
+        const spans = generated
+          .slice(1)
+          .map((p, i) => p.dist - generated[i].dist);
+        const over = spans.filter((d) => d > max + 0.01).length;
+        const under = spans.filter((d) => d < min - 0.01).length;
+        const warnings = [];
+        if (over) warnings.push(`${over} bentang lebih dari ${max} m.`);
+        if (under) warnings.push(`${under} bentang kurang dari ${min} m.`);
+        document.getElementById("warnBox").textContent = warnings.join(" ");
 
         document.getElementById("statsBlock").style.display = "flex";
         document.getElementById("statLen").textContent =
@@ -845,15 +948,16 @@
             ? (total / 1000).toFixed(2) + " km"
             : Math.round(total) + " m";
         document.getElementById("statCount").textContent = generated.length;
-        document.getElementById("statSpacing").textContent =
-          actualSpacing.toFixed(1) + " m";
-        document.getElementById("statRange").textContent =
-          `${spacingMin}–${spacingMax} m`;
+        document.getElementById("statSpacing").textContent = spans.length
+          ? (spans.reduce((a, b) => a + b, 0) / spans.length).toFixed(1) + " m"
+          : "–";
+        document.getElementById("statRange").textContent = `${min}–${max} m`;
 
-        document.getElementById("exportBtn").disabled = false;
+        document.getElementById("exportBtn").disabled = generated.length === 0;
         document.getElementById("regenBtn").disabled = false;
-        document.getElementById("exportCount").textContent =
-          `${generated.length} titik siap di-export`;
+        document.getElementById("exportCount").textContent = generated.length
+          ? `${generated.length} titik siap di-export`
+          : "Belum ada titik untuk di-export.";
 
         renderMarkers();
         renderTable();
@@ -875,7 +979,7 @@
           m.bindPopup(
             `<div class="popup-name">${escapeHTML(p.name)}</div>
        <div class="mono" style="font-size:11px; color:#7b858d;">${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}</div>
-       <div class="mono" style="font-size:11px; color:#7b858d;">jarak: ${Math.round(p.dist)} m</div>
+       <div class="mono" style="font-size:11px; color:#7b858d;">jarak: ${Math.round(p.dist)} m${p.bend ? " · tiang belokan" : ""}</div>
        <button class="popup-btn" onclick="removePoint(${p.id})">Hapus titik ini</button>`,
           );
         });
@@ -908,13 +1012,8 @@
 
       function removePoint(id) {
         generated = generated.filter((p) => p.id !== id);
-        document.getElementById("statCount").textContent = generated.length;
-        document.getElementById("exportCount").textContent = generated.length
-          ? `${generated.length} titik siap di-export`
-          : "Belum ada titik untuk di-export.";
-        document.getElementById("exportBtn").disabled = generated.length === 0;
-        renderMarkers();
-        renderTable();
+        hasDeleted = true;
+        refresh();
       }
 
       function exportKML() {
@@ -984,6 +1083,7 @@ ${placemarks}
         rawPaths = [];
         activePath = null;
         generated = [];
+        hasDeleted = false;
         document.getElementById("fname").textContent = "";
         document.getElementById("pathSelectWrap").style.display = "none";
         document.getElementById("genBtn").disabled = true;
