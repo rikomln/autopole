@@ -4,7 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Auto Pole</title>
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23e6e9ef'/%3E%3Cpath d='M9 24L16 8l7 16M12 18.5h8' fill='none' stroke='%230d1117' stroke-width='3'/%3E%3C/svg%3E" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23e6e9ef'/%3E%3Cpath d='M9 24L16 8l7 16M12 18.5h8' fill='none' stroke='%230d1117' stroke-width='3'/%3E%3C/svg%3E"
+    />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap"
@@ -449,7 +453,12 @@
   </head>
   <body>
     <header>
-      <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23e6e9ef'/%3E%3Cpath d='M9 24L16 8l7 16M12 18.5h8' fill='none' stroke='%230d1117' stroke-width='3'/%3E%3C/svg%3E" alt="" width="28" height="28" />
+      <img
+        src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23e6e9ef'/%3E%3Cpath d='M9 24L16 8l7 16M12 18.5h8' fill='none' stroke='%230d1117' stroke-width='3'/%3E%3C/svg%3E"
+        alt=""
+        width="28"
+        height="28"
+      />
       <h1>Auto Pole</h1>
       <span class="sub">Otomasi titik tiang sepanjang jalur kabel</span>
     </header>
@@ -529,7 +538,14 @@
           </div>
           <label class="field"
             >Wajib tiang jika belokan minimal (derajat)
-            <input type="number" id="bendAngle" value="15" min="1" max="180" step="1" />
+            <input
+              type="number"
+              id="bendAngle"
+              value="15"
+              min="1"
+              max="180"
+              step="1"
+            />
           </label>
         </div>
 
@@ -772,9 +788,7 @@
 
       function bearing(a, b) {
         const k = Math.cos((((a.lat + b.lat) / 2) * Math.PI) / 180);
-        return (
-          (Math.atan2((b.lng - a.lng) * k, b.lat - a.lat) * 180) / Math.PI
-        );
+        return (Math.atan2((b.lng - a.lng) * k, b.lat - a.lat) * 180) / Math.PI;
       }
 
       function chooseSpacingsForTotal(total, min, max) {
@@ -860,9 +874,11 @@
         if (!activePath) return;
         const latlngs = activePath.points.map((p) => [p.lat, p.lng]);
         // garis gelap di bawah sebagai pinggiran, merah terang di atasnya
-        L.polyline(latlngs, { color: "#111111", weight: 7, opacity: 0.8 }).addTo(
-          pathLayer,
-        );
+        L.polyline(latlngs, {
+          color: "#111111",
+          weight: 7,
+          opacity: 0.8,
+        }).addTo(pathLayer);
         L.polyline(latlngs, { color: "#ff1744", weight: 4, opacity: 1 }).addTo(
           pathLayer,
         );
@@ -926,7 +942,9 @@
             : prefix;
         });
 
-        const spans = generated.slice(1).map((p, i) => p.dist - generated[i].dist);
+        const spans = generated
+          .slice(1)
+          .map((p, i) => p.dist - generated[i].dist);
         const over = spans.filter((d) => d > max + 0.01).length;
         const under = spans.filter((d) => d < min - 0.01).length;
         const warnings = [];
